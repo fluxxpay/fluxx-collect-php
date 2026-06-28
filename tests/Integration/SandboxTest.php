@@ -66,76 +66,79 @@ final class SandboxTest extends TestCase
     {
         $reference = IntegrationConfig::uniqueReference('SDK-PHP-MTN');
 
-        $created = self::$client->createMobileMoney([
-            'amount' => 10_000,
-            'phone' => '2290166000000',
-            'country' => 'BJ',
-            'operator' => 'mtn',
+        $created = self::$client->createPayment([
             'reference' => $reference,
+            'amount' => 3000,
+            'country' => 'BJ',
+            'mode' => 'direct',
+            'operator' => 'mtn',
+            'customer' => ['phone' => '2290166000000'],
         ], $reference);
 
         $this->assertSame($reference, $created['reference'] ?? null);
-        $this->assertSame('COMPLETED', $created['status'] ?? null);
+        $this->assertSame('completed', $created['status'] ?? null);
         $this->assertSame('test', $created['environment'] ?? null);
         $this->assertTrue($created['sandbox'] ?? false);
 
-        $status = self::$client->getMobileMoneyStatus($reference);
+        $status = self::$client->getPayment($reference);
         $this->assertSame($reference, $status['reference'] ?? null);
-        $this->assertSame('COMPLETED', $status['status'] ?? null);
+        $this->assertSame('completed', $status['status'] ?? null);
     }
 
     public function testCorisOtpSandboxFlow(): void
     {
         $reference = IntegrationConfig::uniqueReference('SDK-PHP-CORIS');
 
-        $initiated = self::$client->createMobileMoney([
-            'amount' => 10_000,
-            'phone' => '2290166000000',
-            'country' => 'BJ',
-            'operator' => 'coris',
+        $initiated = self::$client->createPayment([
             'reference' => $reference,
+            'amount' => 3000,
+            'country' => 'BJ',
+            'mode' => 'direct',
+            'operator' => 'coris',
+            'customer' => ['phone' => '2290166000000'],
         ]);
 
-        $this->assertSame('AWAITING_OTP', $initiated['status'] ?? null);
-        $this->assertSame('confirm', $initiated['next_action'] ?? null);
+        $this->assertSame('awaiting_otp', $initiated['status'] ?? null);
 
-        $confirmed = self::$client->confirmMobileMoney([
+        $confirmed = self::$client->confirmPayment([
             'reference' => $reference,
             'otp' => '123456',
         ]);
 
-        $this->assertSame('COMPLETED', $confirmed['status'] ?? null);
+        $this->assertSame('completed', $confirmed['status'] ?? null);
         $this->assertSame($reference, $confirmed['reference'] ?? null);
 
-        $status = self::$client->getMobileMoneyStatus($reference);
-        $this->assertSame('COMPLETED', $status['status'] ?? null);
+        $status = self::$client->getPayment($reference);
+        $this->assertSame('completed', $status['status'] ?? null);
     }
 
     public function testSandboxIdempotentReplay(): void
     {
         $reference = IntegrationConfig::uniqueReference('SDK-PHP-IDEM');
 
-        $first = self::$client->createMobileMoney([
-            'amount' => 10_000,
-            'phone' => '2290166000000',
-            'country' => 'BJ',
-            'operator' => 'mtn',
+        $first = self::$client->createPayment([
             'reference' => $reference,
+            'amount' => 3000,
+            'country' => 'BJ',
+            'mode' => 'direct',
+            'operator' => 'mtn',
+            'customer' => ['phone' => '2290166000000'],
         ]);
 
-        $this->assertSame('COMPLETED', $first['status'] ?? null);
+        $this->assertSame('completed', $first['status'] ?? null);
         $this->assertNotTrue($first['idempotent_replay'] ?? false);
 
-        $replay = self::$client->createMobileMoney([
-            'amount' => 10_000,
-            'phone' => '2290166000000',
-            'country' => 'BJ',
-            'operator' => 'mtn',
+        $replay = self::$client->createPayment([
             'reference' => $reference,
+            'amount' => 3000,
+            'country' => 'BJ',
+            'mode' => 'direct',
+            'operator' => 'mtn',
+            'customer' => ['phone' => '2290166000000'],
         ]);
 
         $this->assertSame($reference, $replay['reference'] ?? null);
         $this->assertTrue($replay['idempotent_replay'] ?? false);
-        $this->assertSame('COMPLETED', $replay['status'] ?? null);
+        $this->assertSame('completed', $replay['status'] ?? null);
     }
 }

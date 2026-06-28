@@ -1,6 +1,6 @@
 {
   "name": "fluxx/collect",
-  "description": "Client PHP pour l'API Collect Mobile Money FluxxPay (v1)",
+  "description": "Client PHP pour l'API Collect FluxxPay (2026-06)",
   "type": "library",
   "license": "MIT",
   "require": {
@@ -21,7 +21,7 @@
       "Fluxx\\Collect\\Tests\\": "tests/"
     }
   },
-  "version": "1.0.0",
+  "version": "2.0.0",
   "homepage": "https://docs.fluxxpay.me/fr/sdks/php",
   "support": {
     "issues": "https://github.com/fluxxpay/fluxx-collect-php/issues",

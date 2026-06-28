@@ -41,39 +41,78 @@ final class CollectClient
     /** @return array<string, mixed> */
     public function getOperators(): array
     {
-        return $this->request('GET', 'collect/operators/');
+        return $this->request('GET', 'collect/payments/operators/');
     }
 
     /**
      * @param array<string, mixed> $body
      * @return array<string, mixed>
      */
-    public function createMobileMoney(array $body, ?string $idempotencyKey = null): array
+    public function createPayment(array $body, ?string $idempotencyKey = null): array
     {
         $headers = [];
         if ($idempotencyKey !== null && $idempotencyKey !== '') {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        return $this->request('POST', 'collect/mobile-money/', $body, $headers);
+        return $this->request('POST', 'collect/payments/', $body, $headers);
     }
 
     /**
      * @param array<string, mixed> $body
      * @return array<string, mixed>
      */
-    public function confirmMobileMoney(array $body): array
+    public function confirmPayment(array $body): array
     {
-        return $this->request('POST', 'collect/mobile-money/confirm/', $body);
+        $reference = (string) ($body['reference'] ?? '');
+        if ($reference === '') {
+            throw new \InvalidArgumentException('reference requis');
+        }
+        return $this->request(
+            'POST',
+            'collect/payments/' . rawurlencode($reference) . '/confirm/',
+            ['otp' => $body['otp'] ?? ''],
+        );
     }
 
     /** @return array<string, mixed> */
-    public function getMobileMoneyStatus(string $reference, bool $sync = false): array
+    public function getPayment(string $reference, bool $sync = false): array
     {
-        $path = 'collect/mobile-money/' . rawurlencode($reference) . '/';
+        $path = 'collect/payments/' . rawurlencode($reference) . '/';
         if ($sync) {
             $path .= '?sync=true';
         }
         return $this->request('GET', $path);
+    }
+
+    /** @return array<string, mixed> */
+    public function cancelPayment(string $reference): array
+    {
+        return $this->request(
+            'POST',
+            'collect/payments/' . rawurlencode($reference) . '/cancel/',
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     * @return array<string, mixed>
+     */
+    public function refundPayment(string $reference, array $body = []): array
+    {
+        return $this->request(
+            'POST',
+            'collect/payments/' . rawurlencode($reference) . '/refunds/',
+            $body,
+        );
+    }
+
+    /** @return array<string, mixed> */
+    public function payHostedSandbox(string $reference): array
+    {
+        return $this->request(
+            'POST',
+            'collect/payments/' . rawurlencode($reference) . '/pay/',
+        );
     }
 
     /**

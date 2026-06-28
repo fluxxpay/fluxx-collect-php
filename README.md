@@ -1,6 +1,6 @@
 # fluxx/collect (PHP)
 
-Client PHP pour l'API Collect FluxxPay v1.
+Client PHP pour l'API Collect FluxxPay (`2026-06`).
 
 ## Installation
 
@@ -18,26 +18,27 @@ $collect = new CollectClient(getenv('FLUXX_API_KEY'));
 
 $catalog = $collect->getOperators();
 
-$result = $collect->createMobileMoney([
-    'amount' => 10_000,
-    'phone' => '2290166000000',
-    'country' => 'BJ',
-    'operator' => 'mtn',
+$result = $collect->createPayment([
     'reference' => 'ORDER-001',
+    'amount' => 3000,
+    'country' => 'BJ',
+    'mode' => 'direct',
+    'operator' => 'mtn',
+    'customer' => ['phone' => '2290166000000'],
 ], 'ORDER-001');
 
-if (($result['status'] ?? '') === 'AWAITING_OTP') {
-    $collect->confirmMobileMoney([
+if (($result['status'] ?? '') === 'awaiting_otp') {
+    $collect->confirmPayment([
         'reference' => 'ORDER-001',
         'otp' => '123456',
     ]);
 }
 
-$status = $collect->getMobileMoneyStatus('ORDER-001', sync: true);
+$status = $collect->getPayment('ORDER-001', sync: true);
 ```
 
 Documentation : https://docs.fluxxpay.me/fr/api-reference/collect  
-OpenAPI : https://cdn.fluxxpay.me/v1/collect/openapi.json
+OpenAPI : https://cdn.fluxxpay.me/v2/collect/openapi.json
 
 ## Tests d'intégration (sandbox)
 

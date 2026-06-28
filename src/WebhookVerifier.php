@@ -6,30 +6,44 @@ namespace Fluxx\Collect;
 
 final class WebhookVerifier
 {
-    public static function sign(array $payload, string $secret): string
-    {
-        $json = json_encode(self::sortKeys($payload), JSON_UNESCAPED_SLASHES);
-        return base64_encode(hash_hmac('sha256', $json, $secret, true));
-    }
-
-    public static function verify(array $payload, string $signature, string $secret): bool
-    {
-        if ($signature === '' || $secret === '') {
+    public static function verify(
+        string $rawBody,
+        string $signatureHeader,
+        string $secret,
+        int $maxSkewSec = 300,
+    ): bool {
+        if ($signatureHeader === '' || $secret === '') {
             return false;
         }
-        $expected = self::sign($payload, $secret);
-        return hash_equals($expected, $signature);
-    }
 
-    /** @param array<string, mixed> $data */
-    private static function sortKeys(array $data): array
-    {
-        ksort($data);
-        foreach ($data as $key => $value) {
-            if (is_array($value)) {
-                $data[$key] = self::sortKeys($value);
+        $timestamp = '';
+        $signature = '';
+        foreach (explode(',', $signatureHeader) as $piece) {
+            if (!str_contains($piece, '=')) {
+                continue;
+            }
+            [$key, $value] = explode('=', $piece, 2);
+            $key = trim($key);
+            $value = trim($value);
+            if ($key === 't') {
+                $timestamp = $value;
+            } elseif ($key === 'v1') {
+                $signature = $value;
             }
         }
-        return $data;
+
+        if ($timestamp === '' || $signature === '' || !ctype_digit($timestamp)) {
+            return false;
+        }
+
+        $skew = abs(time() - (int) $timestamp);
+        if ($skew > $maxSkewSec) {
+            return false;
+        }
+
+        $signed = $timestamp . '.' . $rawBody;
+        $expected = hash_hmac('sha256', $signed, $secret);
+
+        return hash_equals($expected, $signature);
     }
 }
